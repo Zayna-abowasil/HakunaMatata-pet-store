@@ -337,3 +337,91 @@
 .admin-delete-btn:hover {
   background: #f5c6c0;
 }
+
+
+
+/* =========================
+   Product Image Upload
+========================= */
+
+.admin-form input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  background: #fffaf2;
+  border: 1px dashed #d4a65a;
+  border-radius: 12px;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+
+.admin-form input[type="file"]::file-selector-button {
+  background: #4b2e1e;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 15px;
+  margin-inline-end: 10px;
+  cursor: pointer;
+  font: inherit;
+  transition: background 0.3s ease;
+}
+
+.admin-form input[type="file"]::file-selector-button:hover {
+  background: #795039;
+}
+
+.admin-image-hint {
+  color: #866b52;
+  font-size: 12px;
+  direction: ltr;
+  text-align: center;
+}
+
+.admin-image-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  background: #f7ecda;
+  border: 1px dashed #d4a65a;
+  border-radius: 15px;
+}
+
+.admin-image-preview img {
+  width: 160px;
+  height: 180px;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 8px;
+  border-radius: 12px;
+  box-sizing: border-box;
+}
+
+.admin-image-preview button {
+  background: #fbe4e1;
+  color: #a13229;
+  border: none;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+.admin-image-preview button:hover {
+  background: #f5c6c0;
+}
+
+.admin-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .admin-image-preview img {
+    width: 130px;
+    height: 150px;
+  }
+}
