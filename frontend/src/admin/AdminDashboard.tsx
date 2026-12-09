@@ -1,8 +1,10 @@
-
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { ChangeEvent, FormEvent } from "react";
-import { products, type Product } from "../data/products";
+import { getProducts, addProduct, updateProduct, deleteProduct, type ApiProduct } from "../services/productService";
 import "./AdminDashboard.css";
+
+const UPLOAD_URL = (import.meta.env.VITE_API_URL ||
+  "http://localhost:5000/api/products").replace(/\/products\/?$/, "/upload");
 
 const categories = [
   { id: "dogs", name: "الكلاب" },
@@ -14,20 +16,35 @@ const categories = [
 
 function AdminDashboard() {
   // States
-  const [productList, setProductList] = useState<Product[]>(products);
+  const [productList, setProductList] = useState<ApiProduct[]>([]);
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [nameAr, setNameAr] = useState("");
   const [nameHe, setNameHe] = useState("");
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("dogs");
   const [image, setImage] = useState("");
-  const [imageLoading, setImageLoading] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
 
   const imageInputRef = useRef<HTMLInputElement>(null);
-  const imageReaderRef = useRef<FileReader | null>(null);
+
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    getProducts()
+      .then((data) => { if (active) setProductList(data); })
+      .catch(() => { if (active) setError("حدث خطأ أثناء تحميل المنتجات. تأكدي من تشغيل السيرفر."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   // Search Products
   const filteredProducts = productList.filter((product) =>
@@ -64,39 +81,23 @@ function AdminDashboard() {
       return;
     }
 
-    imageReaderRef.current?.abort();
-
-    const reader = new FileReader();
-    imageReaderRef.current = reader;
-    setImageLoading(true);
-
-    reader.onload = () => {
-      setImage(reader.result as string);
-      setImageLoading(false);
-      imageReaderRef.current = null;
-    };
-
-    reader.onerror = () => {
-      alert("صار خطأ بقراءة الصورة، جربي مرة ثانية.");
-      setImageLoading(false);
-      imageReaderRef.current = null;
-
-      if (imageInputRef.current) {
-        imageInputRef.current.value = "";
-      }
-    };
-
-    reader.readAsDataURL(file);
+    setSelectedImage(file);
   }
+
+  useEffect(() => {
+    if (!selectedImage) {
+      setPreviewUrl("");
+      return;
+    }
+    const url = URL.createObjectURL(selectedImage);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedImage]);
 
   // Remove Image
   function removeImage() {
-    imageReaderRef.current?.abort();
-    imageReaderRef.current = null;
-
+    setSelectedImage(null);
     setImage("");
-    setImageLoading(false);
-
     if (imageInputRef.current) {
       imageInputRef.current.value = "";
     }
@@ -126,10 +127,10 @@ function AdminDashboard() {
   }
 
   // Open Edit Product Form
-  function openEditForm(product: Product) {
+  function openEditForm(product: ApiProduct) {
     resetForm();
 
-    setEditingId(product.id);
+    setEditingId(product._id);
     setNameAr(product.nameAr);
     setNameHe(product.nameHe);
     setPrice(String(product.price));
@@ -139,9 +140,9 @@ function AdminDashboard() {
   }
 
   // Delete Product
-  function handleDeleteProduct(id: number) {
+  async function handleDeleteProduct(id: string) {
     const product = productList.find(
-      (item) => item.id === id
+      (item) => item._id === id
     );
 
     if (!product) return;
@@ -152,16 +153,24 @@ function AdminDashboard() {
 
     if (!confirmed) return;
 
-    setProductList((prev) =>
-      prev.filter((item) => item.id !== id)
-    );
+    if (deleting) return;
+    setDeleting(true);
+    try {
+      await deleteProduct(id);
+      setProductList((prev) => prev.filter((item) => item._id !== id));
+    } catch (error) {
+      console.error(error);
+      alert("حدث خطأ أثناء حذف المنتج");
+    } finally {
+      setDeleting(false);
+    }
   }
 
   // Save Product
-  function handleSaveProduct(e: FormEvent<HTMLFormElement>) {
+  async function handleSaveProduct(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (imageLoading) return;
+    if (saving) return;
 
     const numericPrice = Number(price);
 
@@ -176,34 +185,50 @@ function AdminDashboard() {
       return;
     }
 
-    const productData = {
-      nameAr: nameAr.trim(),
-      nameHe: nameHe.trim(),
-      price: numericPrice,
-      category,
-      image: image.trim() || "/images/logo.webp",
-    };
-
-    if (editingId !== null) {
-      // Update Existing Product
-      setProductList((prev) =>
-        prev.map((product) =>
-          product.id === editingId
-            ? { ...product, ...productData }
-            : product
-        )
-      );
-    } else {
-      // Add New Product
-      const newProduct: Product = {
-        id: Date.now(),
-        ...productData,
+    setSaving(true);
+    try {
+      let imageUrl = image;
+      if (selectedImage) {
+        const formData = new FormData();
+        formData.append("image", selectedImage);
+        const response = await fetch(UPLOAD_URL, {
+          method: "POST",
+          body: formData,
+        });
+        if (!response.ok) throw new Error("Image upload failed");
+        const result = await response.json();
+        if (typeof result.imageUrl !== "string" || !result.imageUrl.startsWith("https://")) {
+          throw new Error("Invalid image URL");
+        }
+        imageUrl = result.imageUrl;
+        // Reuse the uploaded URL if saving the product fails.
+        setImage(imageUrl);
+        setSelectedImage(null);
+        if (imageInputRef.current) imageInputRef.current.value = "";
+      }
+      const productData = {
+        nameAr: nameAr.trim(),
+        nameHe: nameHe.trim(),
+        price: numericPrice,
+        category,
+        image: imageUrl.trim() || "/images/logo.webp",
       };
-
-      setProductList((prev) => [...prev, newProduct]);
+      if (editingId !== null) {
+        const updated = await updateProduct(editingId, productData);
+        setProductList((prev) => prev.map((product) =>
+          product._id === editingId ? updated : product
+        ));
+      } else {
+        const created = await addProduct(productData);
+        setProductList((prev) => [...prev, created]);
+      }
+      closeForm();
+    } catch (error) {
+      console.error(error);
+      alert("حدث خطأ أثناء حفظ المنتج. تأكدي من تشغيل السيرفر وحجم الصورة.");
+    } finally {
+      setSaving(false);
     }
-
-    closeForm();
   }
 
   return (
@@ -262,6 +287,7 @@ function AdminDashboard() {
             type="button"
             className="admin-add"
             onClick={openAddForm}
+            disabled={loading || !!error || deleting || saving}
           >
             + إضافة منتج
           </button>
@@ -291,7 +317,7 @@ function AdminDashboard() {
 
             <tbody>
               {filteredProducts.map((product) => (
-                <tr key={product.id}>
+                <tr key={product._id}>
 
                   <td>
                     <div className="admin-product-name">
@@ -324,6 +350,7 @@ function AdminDashboard() {
                         type="button"
                         className="admin-edit-btn"
                         onClick={() => openEditForm(product)}
+                        disabled={deleting || saving}
                       >
                         ✏️ تعديل
                       </button>
@@ -331,8 +358,9 @@ function AdminDashboard() {
                       <button
                         type="button"
                         className="admin-delete-btn"
+                        disabled={deleting || saving}
                         onClick={() =>
-                          handleDeleteProduct(product.id)
+                          handleDeleteProduct(product._id)
                         }
                       >
                         🗑️ حذف
@@ -348,7 +376,9 @@ function AdminDashboard() {
           </table>
         </div>
 
-        {filteredProducts.length === 0 && (
+        {loading && <p>جاري تحميل المنتجات...</p>}
+        {error && <p role="alert">{error}</p>}
+        {!loading && !error && filteredProducts.length === 0 && (
           <p className="admin-empty">
             ما في منتجات مطابقة للبحث.
           </p>
@@ -380,6 +410,7 @@ function AdminDashboard() {
                 className="admin-close"
                 aria-label="إغلاق"
                 onClick={closeForm}
+                disabled={saving}
               >
                 ✕
               </button>
@@ -400,6 +431,7 @@ function AdminDashboard() {
                 id="product-name-ar"
                 type="text"
                 value={nameAr}
+                disabled={saving}
                 onChange={(e) => setNameAr(e.target.value)}
                 placeholder="مثال: طعام قطط بالتونة"
                 required
@@ -414,6 +446,7 @@ function AdminDashboard() {
                 id="product-name-he"
                 type="text"
                 value={nameHe}
+                disabled={saving}
                 onChange={(e) => setNameHe(e.target.value)}
                 placeholder="מזון לחתולים עם טונה"
                 required
@@ -430,6 +463,7 @@ function AdminDashboard() {
                 min="0"
                 step="0.01"
                 value={price}
+                disabled={saving}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="85"
                 required
@@ -443,6 +477,7 @@ function AdminDashboard() {
               <select
                 id="product-category"
                 value={category}
+                disabled={saving}
                 onChange={(e) => setCategory(e.target.value)}
               >
                 {categories.map((item) => (
@@ -463,28 +498,30 @@ function AdminDashboard() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={handleImageUpload}
+                disabled={saving}
               />
 
               <small className="admin-image-hint">
                 JPG, PNG, WEBP — Max 5MB
               </small>
 
-              {imageLoading && (
-                <p>جاري قراءة الصورة...</p>
+              {saving && selectedImage && (
+                <p>جاري رفع الصورة...</p>
               )}
 
               {/* Image Preview */}
-              {image && (
+              {(previewUrl || image) && (
                 <div className="admin-image-preview">
 
                   <img
-                    src={image}
+                    src={previewUrl || image}
                     alt="معاينة المنتج"
                   />
 
                   <button
                     type="button"
                     onClick={removeImage}
+                    disabled={saving}
                   >
                     إزالة الصورة
                   </button>
@@ -498,9 +535,9 @@ function AdminDashboard() {
                 <button
                   type="submit"
                   className="admin-save"
-                  disabled={imageLoading}
+                  disabled={saving}
                 >
-                  {editingId !== null
+                  {saving ? "جاري الحفظ..." : editingId !== null
                     ? "حفظ التعديلات"
                     : "حفظ المنتج"}
                 </button>
@@ -509,6 +546,7 @@ function AdminDashboard() {
                   type="button"
                   className="admin-cancel"
                   onClick={closeForm}
+                disabled={saving}
                 >
                   إلغاء
                 </button>
