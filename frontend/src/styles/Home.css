@@ -1,0 +1,44 @@
+/* Homepage hero */
+.hero {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 50px;
+  padding: 70px 8%;
+  min-height: 550px;
+  background: #fff4df;
+}
+.hero-content, .hero-image { flex: 1; min-width: 0; }
+.hero-content { text-align: right; }
+.hero-content h1 { font-size: clamp(30px, 4vw, 52px); line-height: 1.4; color: var(--color-primary); }
+.hero-content p { font-size: 20px; color: #80644d; }
+.hero-image { padding: 10px; background: #f4e1c2; border: 2px solid #b88a55; border-radius: 28px; box-shadow: 0 15px 35px rgba(75,46,30,.15); }
+.hero-image img { display: block; width: 100%; height: auto; border-radius: 18px; object-fit: cover; }
+.hero-button { display: inline-block; background: var(--color-primary); color: white; padding: 14px 32px; border-radius: 10px; margin-top: 20px; font-weight: bold; }
+.hero-button:hover { background: #795039; }
+
+/* Animal categories */
+.categories-section { padding: 75px 7%; background: var(--color-background); text-align: center; }
+.categories-section h2 { color: var(--color-primary); font-size: clamp(26px, 4vw, 38px); margin-bottom: 35px; }
+.categories-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; }
+.category-card { display: block; background: #fff4df; border: 1px solid #e5cba5; border-radius: 20px; padding: 12px; overflow: hidden; transition: transform .3s, box-shadow .3s; }
+.category-card:hover { transform: translateY(-6px); box-shadow: 0 12px 25px rgba(75,46,30,.15); }
+.category-card img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
+.category-card h3 { font-size: 18px; color: var(--color-primary); margin: 12px 0 5px; }
+
+@media (max-width: 900px) {
+  .categories-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 768px) {
+  .hero { flex-direction: column; gap: 22px; padding: 30px 5% 45px; min-height: auto; }
+  .hero-image { order: 1; width: 100%; padding: 6px; border-radius: 20px; }
+  .hero-image img { border-radius: 14px; }
+  .hero-content { order: 2; text-align: center; }
+  .hero-content h1 { font-size: clamp(28px, 7vw, 38px); line-height: 1.4; }
+  .hero-content p { font-size: 16px; }
+  .hero-button { width: 100%; max-width: 290px; text-align: center; }
+  .categories-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .categories-section { padding: 45px 5%; }
+  .category-card h3 { font-size: 15px; }
+}

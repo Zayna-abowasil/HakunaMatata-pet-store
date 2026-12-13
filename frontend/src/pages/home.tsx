@@ -1,21 +1,37 @@
-
-
+import { Link } from "react-router-dom";
 import { translations } from "../translations";
+import "../styles/Home.css";
 
 type Language = "ar" | "he";
 
-type HomeProps = {
+interface HomeProps {
   language: Language;
-};
+}
 
 function Home({ language }: HomeProps) {
   const t = translations[language];
 
   const categories = [
-    { id: "dogs", name: t.dogs, image: "/images/dog.jpg" },
-    { id: "cats", name: t.cats, image: "/images/cat.jpg" },
-    { id: "birds", name: t.birds, image: "/images/birds.jpg" },
-    { id: "fish", name: t.fish, image: "/images/fish.jpg" },
+    {
+      id: "dogs",
+      name: t.dogs,
+      image: "/images/dog.jpg",
+    },
+    {
+      id: "cats",
+      name: t.cats,
+      image: "/images/cat.jpg",
+    },
+    {
+      id: "birds",
+      name: t.birds,
+      image: "/images/birds.jpg",
+    },
+    {
+      id: "fish",
+      name: t.fish,
+      image: "/images/fish.jpg",
+    },
     {
       id: "small-pets",
       name: t.smallPets,
@@ -25,9 +41,11 @@ function Home({ language }: HomeProps) {
 
   return (
     <>
-      <main id="home" className="hero">
+      {/* Hero Section */}
+      <section id="home" className="hero">
         <div className="hero-content">
-          <h2>{t.welcome}</h2>
+          <h1>{t.welcome}</h1>
+
           <p>{t.description}</p>
 
           <a href="#products" className="hero-button">
@@ -39,23 +57,31 @@ function Home({ language }: HomeProps) {
           <img
             src="/images/hero-pets.png.jpg"
             alt="HakunaMatata Pets"
+            fetchPriority="high"
           />
         </div>
-      </main>
+      </section>
 
+      {/* Animal Categories */}
       <section id="products" className="categories-section">
         <h2>{t.categoriesTitle}</h2>
 
         <div className="categories-grid">
           {categories.map((category) => (
-            <a
+            <Link
               key={category.id}
-              href={`/products?category=${category.id}`}
+              to={`/products?category=${category.id}`}
               className="category-card"
             >
-              <img src={category.image} alt={category.name} />
+              <img
+                src={category.image}
+                alt={category.name}
+                loading="lazy"
+                decoding="async"
+              />
+
               <h3>{category.name}</h3>
-            </a>
+            </Link>
           ))}
         </div>
       </section>

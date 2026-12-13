@@ -1,0 +1,47 @@
+:root {
+  /* Brand Colors */
+  --color-primary: #4b2e1e;
+  --color-secondary: #3b2416;
+  --color-accent: #d4a65a;
+  --color-brown-soft: #654630;
+
+  /* Background Colors */
+  --color-background: #fffaf2;
+  --color-cream: #f7ecda;
+  --color-light-cream: #fff7e9;
+  --color-white: #ffffff;
+
+  /* Text Colors */
+  --color-text: #3b2416;
+  --color-text-muted: #866b52;
+
+  /* Border Colors */
+  --color-border: #e5cda7;
+
+  /* Gradients */
+  --gradient-primary: linear-gradient(
+    135deg,
+    #fff4df,
+    #f0d3a5
+  );
+
+  /* Typography */
+  --font-family: "Cairo", sans-serif;
+
+  /* Border Radius */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+
+  /* Transition */
+  --transition: 0.3s ease;
+
+  /* Legacy Variables */
+  --brown: var(--color-primary);
+  --brown-dark: var(--color-secondary);
+  --brown-soft: var(--color-brown-soft);
+  --gold: var(--color-accent);
+  --cream: var(--color-light-cream);
+  --page: var(--color-background);
+  --gradient: var(--gradient-primary);
+}

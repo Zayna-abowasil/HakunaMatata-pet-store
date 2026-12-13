@@ -1,10 +1,10 @@
-
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap");
+@import "./styles/variables.css";
 
 :root {
-  font-family: 'Cairo', sans-serif;
-  color: #3b2416;
-  background-color: #fffaf2;
+  font-family: var(--font-family);
+  color: var(--color-text);
+  background-color: var(--color-background);
 }
 
 * {
@@ -16,8 +16,14 @@ body {
   min-width: 320px;
 }
 
-button {
+button,
+input,
+textarea,
+select {
   font-family: inherit;
+}
+
+button {
   cursor: pointer;
 }
 

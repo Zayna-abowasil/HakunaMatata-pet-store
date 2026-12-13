@@ -1,0 +1,47 @@
+/* About page */
+.about-page { position: relative; overflow: hidden; min-height: 85vh; padding: 65px 7%; background: var(--gradient); color: var(--color-primary); }
+.about-heading { text-align: center; margin-bottom: 55px; }
+.about-heading span { font-size: 38px; }
+.about-heading h1 { font-size: clamp(32px, 5vw, 48px); margin: 12px 0; }
+.about-story { max-width: 1100px; margin: 0 auto 65px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 45px; }
+.about-story-text { max-width: 520px; }
+.about-story-text h2 { font-size: clamp(30px, 3.5vw, 42px); color: var(--color-primary); margin-bottom: 22px; }
+.about-story-text h2::after, .features-heading h2::after { content: ""; display: block; width: 85px; height: 4px; background: var(--color-accent); border-radius: 10px; margin-top: 12px; }
+.about-story-text p { font-size: 20px; line-height: 2; color: var(--brown-soft); }
+.about-pets-image { background: var(--cream); padding: 12px; border: 3px solid var(--color-accent); border-radius: 35px; box-shadow: 0 15px 35px rgba(75,46,30,.15); transition: transform .4s ease, box-shadow .4s ease; }
+.about-pets-image img { display: block; width: 100%; border-radius: 24px; }
+.about-pets-image:hover { transform: translateY(-10px) scale(1.025); box-shadow: 0 25px 45px rgba(75,46,30,.25); }
+.features-heading { text-align: center; margin: 25px auto 35px; }
+.features-paw { font-size: 30px; }
+.features-heading h2 { font-size: clamp(26px, 3vw, 36px); color: var(--color-primary); margin: 12px 0; }
+.features-heading h2::after { width: 90px; margin: 14px auto; }
+.features-heading p { color: #795039; font-size: 17px; }
+.about-features { max-width: 1050px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.feature-card { background: var(--cream); border: 1px solid var(--color-accent); border-radius: 22px; padding: 30px 20px; text-align: center; box-shadow: 0 8px 25px rgba(75,46,30,.1); transition: transform .3s ease, box-shadow .3s ease, border-color .3s ease; }
+.feature-card span { font-size: 35px; }
+.feature-card h3 { font-size: 21px; color: var(--color-primary); margin: 15px 0 10px; }
+.feature-card p { font-size: 15px; line-height: 1.8; color: var(--brown-soft); }
+.feature-card:hover { transform: translateY(-10px); border-color: #a87536; box-shadow: 0 18px 35px rgba(75,46,30,.22); }
+.about-page::before, .about-page::after { content: "🐾"; position: absolute; font-size: 65px; opacity: .09; pointer-events: none; }
+.about-page::before { top: 110px; right: 4%; transform: rotate(-25deg); }
+.about-page::after { bottom: 50px; left: 4%; transform: rotate(25deg); }
+
+@media (max-width: 768px) {
+  .about-page { padding: 40px 5%; }
+  .about-heading { margin-bottom: 30px; }
+  .about-story { grid-template-columns: 1fr; gap: 25px; margin-bottom: 40px; }
+  .about-story-text { max-width: 100%; text-align: center; }
+  .about-story-text h2 { font-size: 29px; }
+  .about-story-text h2::after { margin-inline: auto; }
+  .about-story-text p { font-size: 17px; line-height: 1.9; }
+  .about-pets-image { max-width: 350px; margin: 0 auto; }
+  .about-features { grid-template-columns: 1fr; gap: 15px; }
+  .features-heading h2 { font-size: 25px; }
+  .features-heading p { font-size: 15px; }
+  .about-page::before, .about-page::after { font-size: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-pets-image, .feature-card { transition: none; }
+  .about-pets-image:hover, .feature-card:hover { transform: none; }
+}

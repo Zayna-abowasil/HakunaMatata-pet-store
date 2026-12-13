@@ -1,22 +1,23 @@
+import "../styles/Contact.css";
 
-
-
-type ContactProps = {
+interface ContactProps {
   language: "ar" | "he";
-};
+}
+
+const PHONE = "0506911992";
+const INTERNATIONAL_PHONE = "+972506911992";
+const WHATSAPP = "https://wa.me/972506911992";
+const INSTAGRAM =
+  "https://www.instagram.com/hakunamatata__pets/";
 
 function Contact({ language }: ContactProps) {
   const isArabic = language === "ar";
 
-  const phone = "0506911992";
-  const whatsapp = "https://wa.me/972506911992";
-  const instagram =
-    "https://www.instagram.com/hakunamatata__pets/";
-
   return (
-    <main className="contact-page">
+    <section className="contact-page">
+      {/* Page Heading */}
       <div className="contact-heading">
-        <span>🐾</span>
+        <span aria-hidden="true">🐾</span>
 
         <h1>{isArabic ? "تواصل معنا" : "צרו קשר"}</h1>
 
@@ -27,48 +28,65 @@ function Contact({ language }: ContactProps) {
         </p>
       </div>
 
+      {/* Contact Cards */}
       <div className="contact-cards">
         <a
-          href={whatsapp}
+          href={WHATSAPP}
           target="_blank"
           rel="noopener noreferrer"
           className="contact-card"
         >
-          <span>💬</span>
+          <span aria-hidden="true">💬</span>
           <h2>WhatsApp</h2>
           <p>
-            {isArabic ? "راسلونا على واتساب" : "שלחו לנו הודעה"}
+            {isArabic
+              ? "راسلونا على واتساب"
+              : "שלחו לנו הודעה"}
           </p>
         </a>
 
         <a
-          href={instagram}
+          href={INSTAGRAM}
           target="_blank"
           rel="noopener noreferrer"
           className="contact-card"
         >
-          <span>📸</span>
+          <span aria-hidden="true">📸</span>
           <h2>Instagram</h2>
           <p>
-            {isArabic ? "تابعونا على إنستغرام" : "עקבו אחרינו באינסטגרם"}
+            {isArabic
+              ? "تابعونا على إنستغرام"
+              : "עקבו אחרינו באינסטגרם"}
           </p>
         </a>
 
-        <a href={`tel:${phone}`} className="contact-card">
-          <span>📞</span>
-          <h2>{isArabic ? "اتصلوا بنا" : "התקשרו אלינו"}</h2>
-          <p dir="ltr">{phone}</p>
+        <a
+          href={`tel:${INTERNATIONAL_PHONE}`}
+          className="contact-card"
+        >
+          <span aria-hidden="true">📞</span>
+
+          <h2>
+            {isArabic ? "اتصلوا بنا" : "התקשרו אלינו"}
+          </h2>
+
+          <p dir="ltr">{PHONE}</p>
         </a>
       </div>
 
+      {/* Store Image */}
       <div className="contact-store">
         <img
           src="/images/store-front.jpg"
-          alt="HakunaMatata Pet Store"
+          alt={
+            isArabic
+              ? "واجهة محل HakunaMatata"
+              : "חזית חנות HakunaMatata"
+          }
+          decoding="async"
         />
       </div>
-
-    </main>
+    </section>
   );
 }
 

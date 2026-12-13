@@ -2,10 +2,12 @@
 
 
 import { Link } from "react-router-dom";
+import "../styles/Footer.css";
 
 type FooterProps = {
   language: "ar" | "he";
 };
+const CURRENT_YEAR = new Date().getFullYear();
 
 function Footer({ language }: FooterProps) {
   const isArabic = language === "ar";
@@ -68,7 +70,7 @@ function Footer({ language }: FooterProps) {
 
       <div className="footer-bottom">
         <p>
-          © {new Date().getFullYear()} HakunaMatata.
+          © {CURRENT_YEAR} HakunaMatata.
           {isArabic
             ? " جميع الحقوق محفوظة."
             : " כל הזכויות שמורות."}

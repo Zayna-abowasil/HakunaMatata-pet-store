@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
 import type { ChangeEvent, FormEvent } from "react";
 import { getProducts, addProduct, updateProduct, deleteProduct, type ApiProduct } from "../services/productService";
 import "./AdminDashboard.css";
@@ -26,12 +27,15 @@ function AdminDashboard() {
   const [price, setPrice] = useState("");
   const [category, setCategory] = useState("dogs");
   const [image, setImage] = useState("");
+  const [imagePublicId, setImagePublicId] = useState("");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState("");
 
   const imageInputRef = useRef<HTMLInputElement>(null);
 
 
+  const [retryCount, setRetryCount] = useState(0);
+  const modalRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -44,12 +48,24 @@ function AdminDashboard() {
       .catch(() => { if (active) setError("حدث خطأ أثناء تحميل المنتجات. تأكدي من تشغيل السيرفر."); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [retryCount]);
+
+  useEffect(() => {
+    if (!showForm) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    modalRef.current?.focus();
+    return () => {
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [showForm]);
 
   // Search Products
   const filteredProducts = productList.filter((product) =>
-    product.nameAr.toLowerCase().includes(search.toLowerCase()) ||
-    product.nameHe.toLowerCase().includes(search.toLowerCase())
+    product.nameAr.toLowerCase().includes(search.trim().toLowerCase()) ||
+    product.nameHe.toLowerCase().includes(search.trim().toLowerCase())
   );
 
   // Statistics
@@ -101,27 +117,28 @@ function AdminDashboard() {
     }
 
     setSelectedImage(file);
+    setPreviewUrl(URL.createObjectURL(file));
   }
 
-  useEffect(() => {
-    if (!selectedImage) {
-      setPreviewUrl("");
-      return;
-    }
-    const url = URL.createObjectURL(selectedImage);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [selectedImage]);
+ useEffect(() => {
+  if (!previewUrl) return;
+
+  return () => {
+    URL.revokeObjectURL(previewUrl);
+  };
+}, [previewUrl]);
 
   // Remove Image
-  function removeImage() {
-    setSelectedImage(null);
-    setImage("");
-    if (imageInputRef.current) {
-      imageInputRef.current.value = "";
-    }
-  }
+ function removeImage() {
+  setSelectedImage(null);
+  setPreviewUrl("");
+  setImage("");
+  setImagePublicId("");
 
+  if (imageInputRef.current) {
+    imageInputRef.current.value = "";
+  }
+}
   // Reset Form
   function resetForm() {
     setNameAr("");
@@ -146,17 +163,18 @@ function AdminDashboard() {
   }
 
   // Open Edit Product Form
-  function openEditForm(product: ApiProduct) {
-    resetForm();
+ function openEditForm(product: ApiProduct) {
+  resetForm();
 
-    setEditingId(product._id);
-    setNameAr(product.nameAr);
-    setNameHe(product.nameHe);
-    setPrice(String(product.price));
-    setCategory(product.category);
-    setImage(product.image);
-    setShowForm(true);
-  }
+  setEditingId(product._id);
+  setNameAr(product.nameAr);
+  setNameHe(product.nameHe);
+  setPrice(String(product.price));
+  setCategory(product.category);
+  setImage(product.image);
+  setImagePublicId(product.imagePublicId || "");
+  setShowForm(true);
+}
 
   // Delete Product
   async function handleDeleteProduct(id: string) {
@@ -189,83 +207,124 @@ function AdminDashboard() {
   }
 
   // Save Product
-  async function handleSaveProduct(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+ 
+async function handleSaveProduct(e: FormEvent<HTMLFormElement>) {
+  e.preventDefault();
 
-    if (saving) return;
+  if (saving) return;
 
-    const numericPrice = Number(price);
+  const numericPrice = Number(price);
 
-    if (
-      !nameAr.trim() ||
-      !nameHe.trim() ||
-      !price.trim() ||
-      !Number.isFinite(numericPrice) ||
-      numericPrice < 0
-    ) {
-      alert("تأكدي من اسم المنتج والسعر.");
-      return;
-    }
-
-    setSaving(true);
-    try {
-      let imageUrl = image;
-      if (selectedImage) {
-        const formData = new FormData();
-        formData.append("image", selectedImage);
-       const response = await fetch(UPLOAD_URL, {
-  method: "POST",
-  credentials: "include",
-  body: formData,
-});
-
-if (response.status === 401) {
-  throw new Error("Session expired. Please sign in again.");
-}
-
-if (response.status === 403) {
-  throw new Error("Access denied.");
-}
-        if (!response.ok) throw new Error("Image upload failed");
-        const result = await response.json();
-        if (typeof result.imageUrl !== "string" || !result.imageUrl.startsWith("https://")) {
-          throw new Error("Invalid image URL");
-        }
-        imageUrl = result.imageUrl;
-        // Reuse the uploaded URL if saving the product fails.
-        setImage(imageUrl);
-        setSelectedImage(null);
-        if (imageInputRef.current) imageInputRef.current.value = "";
-      }
-      const productData = {
-        nameAr: nameAr.trim(),
-        nameHe: nameHe.trim(),
-        price: numericPrice,
-        category,
-        image: imageUrl.trim() || "/images/logo.webp",
-      };
-      if (editingId !== null) {
-        const updated = await updateProduct(editingId, productData);
-        setProductList((prev) => prev.map((product) =>
-          product._id === editingId ? updated : product
-        ));
-      } else {
-        const created = await addProduct(productData);
-        setProductList((prev) => [...prev, created]);
-      }
-      closeForm();
-  } catch (error) {
-  if (handleAuthError(error)) return;
-
-  console.error(error);
-  alert("حدث خطأ أثناء حفظ المنتج. تأكدي من تشغيل السيرفر وحجم الصورة.");
-} finally{
-  setSaving(false)
-}
+  if (
+    !nameAr.trim() ||
+    !nameHe.trim() ||
+    !price.trim() ||
+    !Number.isFinite(numericPrice) ||
+    numericPrice < 0
+  ) {
+    alert("تأكدي من اسم المنتج والسعر.");
+    return;
   }
 
+  setSaving(true);
+
+  try {
+    let imageUrl = image;
+    let publicId = imagePublicId;
+
+    if (selectedImage) {
+      const formData = new FormData();
+      formData.append("image", selectedImage);
+
+      const response = await fetch(UPLOAD_URL, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+
+      if (response.status === 401) {
+        throw new Error("Session expired. Please sign in again.");
+      }
+
+      if (response.status === 403) {
+        throw new Error("Access denied.");
+      }
+
+      if (!response.ok) {
+        throw new Error("Image upload failed");
+      }
+
+      const result = await response.json();
+
+      if (
+        typeof result.imageUrl !== "string" ||
+        !result.imageUrl.startsWith("https://") ||
+        typeof result.publicId !== "string" ||
+        !result.publicId.trim()
+      ) {
+        throw new Error("Invalid image data");
+      }
+
+      imageUrl = result.imageUrl;
+      publicId = result.publicId;
+
+      // Reuse uploaded image if saving fails
+      setImage(imageUrl);
+      setImagePublicId(publicId);
+      setSelectedImage(null);
+      setPreviewUrl("");
+
+      if (imageInputRef.current) {
+        imageInputRef.current.value = "";
+      }
+    }
+
+    const productData = {
+      nameAr: nameAr.trim(),
+      nameHe: nameHe.trim(),
+      price: numericPrice,
+      category,
+      image: imageUrl.trim() || "/images/logo.webp",
+      imagePublicId:
+        imageUrl.trim() && imageUrl !== "/images/logo.webp"
+          ? publicId
+          : "",
+    };
+
+    if (editingId !== null) {
+      const updated = await updateProduct(
+        editingId,
+        productData
+      );
+
+      setProductList((prev) =>
+        prev.map((product) =>
+          product._id === editingId ? updated : product
+        )
+      );
+
+    } else {
+      const created = await addProduct(productData);
+
+      setProductList((prev) => [...prev, created]);
+    }
+
+    closeForm();
+
+  } catch (error) {
+    if (handleAuthError(error)) return;
+
+    console.error(error);
+
+    alert("حدث خطأ أثناء حفظ المنتج. تأكدي من تشغيل السيرفر وحجم الصورة.");
+
+  } finally {
+    setSaving(false);
+  }
+}
+
   return (
-    <main className="admin-dashboard" dir="rtl">
+    <section className="admin-dashboard" dir="rtl">
 
       {/* Admin Header */}
       <div className="admin-header">
@@ -279,9 +338,9 @@ if (response.status === 403) {
           <p>أهلًا في لوحة تحكم المحل</p>
         </div>
 
-        <a href="/" className="admin-back">
+        <Link to="/" className="admin-back">
           العودة للموقع
-        </a>
+        </Link>
       </div>
 
       {/* Statistics */}
@@ -329,6 +388,7 @@ if (response.status === 403) {
         {/* Search */}
         <input
           className="admin-search"
+          aria-label="البحث عن منتج"
           type="search"
           placeholder="ابحثي عن منتج..."
           value={search}
@@ -355,7 +415,8 @@ if (response.status === 403) {
                   <td>
                     <div className="admin-product-name">
                       <img
-                        src={product.image}
+                        src={product.image || "/images/logo.webp"}
+                        loading="lazy"
                         alt={product.nameAr}
                         onError={(e) => {
                           if (!e.currentTarget.src.endsWith("/images/logo.webp")) {
@@ -383,7 +444,7 @@ if (response.status === 403) {
                         type="button"
                         className="admin-edit-btn"
                         onClick={() => openEditForm(product)}
-                        disabled={deleting || saving}
+                        disabled={loading || !!error || deleting || saving}
                       >
                         ✏️ تعديل
                       </button>
@@ -391,7 +452,7 @@ if (response.status === 403) {
                       <button
                         type="button"
                         className="admin-delete-btn"
-                        disabled={deleting || saving}
+                        disabled={loading || !!error || deleting || saving}
                         onClick={() =>
                           handleDeleteProduct(product._id)
                         }
@@ -410,7 +471,11 @@ if (response.status === 403) {
         </div>
 
         {loading && <p>جاري تحميل المنتجات...</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <div className="admin-error"><p role="alert">{error}</p><button type="button" className="admin-add" onClick={() => {
+  setLoading(true);
+  setError("");
+  setRetryCount(n => n + 1);
+}}>إعادة المحاولة</button></div>}
         {!loading && !error && filteredProducts.length === 0 && (
           <p className="admin-empty">
             ما في منتجات مطابقة للبحث.
@@ -425,6 +490,25 @@ if (response.status === 403) {
 
           <div
             className="admin-modal"
+            ref={modalRef}
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              if (e.key === "Escape" && !saving) {
+                e.preventDefault();
+                closeForm();
+              }
+              if (e.key === "Tab") {
+                const items = Array.from(e.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]"));
+                const first = items[0];
+                const last = items[items.length - 1];
+                if (!first || !last) { e.preventDefault(); return; }
+                if (e.shiftKey && (document.activeElement === first || document.activeElement === e.currentTarget)) {
+                  e.preventDefault(); last.focus();
+                } else if (!e.shiftKey && document.activeElement === last) {
+                  e.preventDefault(); first.focus();
+                }
+              }
+            }}
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-product-title"
@@ -592,7 +676,7 @@ if (response.status === 403) {
         </div>
       )}
 
-    </main>
+    </section>
   );
 }
 

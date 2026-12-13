@@ -1,0 +1,61 @@
+/* Contact page — restored warm design */
+.contact-page {
+  min-height: 85vh;
+  padding: 65px 7%;
+  background: linear-gradient(135deg, #fff4df, #f0d3a5);
+  color: var(--color-primary);
+  text-align: center;
+}
+.contact-heading { text-align: center; margin-bottom: 40px; }
+.contact-heading span { font-size: 36px; }
+.contact-heading h1 { font-size: clamp(32px, 5vw, 48px); margin: 10px 0; }
+.contact-heading p { font-size: 18px; color: #654630; }
+.contact-store { width: 100%; max-width: 400px; margin: 0 auto 45px; }
+.contact-store img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  border: 3px solid var(--color-accent);
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(75,46,30,.15);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.contact-store img:hover { transform: scale(1.04); box-shadow: 0 20px 40px rgba(75,46,30,.25); }
+.contact-cards {
+  max-width: 1000px;
+  margin: 0 auto 50px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.contact-card {
+  display: block;
+  padding: 30px 18px;
+  text-align: center;
+  background: #fff7e9;
+  border: 1px solid var(--color-accent);
+  border-radius: 22px;
+  color: var(--color-primary);
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(75,46,30,.08);
+  transition: transform .3s ease, box-shadow .3s ease;
+}
+.contact-card:hover { transform: translateY(-9px); box-shadow: 0 16px 35px rgba(75,46,30,.2); }
+.contact-card span { font-size: 36px; }
+.contact-card h2 { font-size: 22px; margin: 15px 0 8px; color: var(--color-primary); }
+.contact-card p { font-size: 15px; color: #654630; }
+
+/* Responsive layouts */
+@media (max-width: 768px) {
+  .contact-page { padding: 40px 5%; }
+  .contact-heading p { font-size: 16px; }
+  .contact-store { max-width: 280px; margin-bottom: 30px; }
+  .contact-cards { grid-template-columns: 1fr; gap: 15px; }
+  .contact-card { padding: 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-store img, .contact-card { transition: none; }
+  .contact-store img:hover, .contact-card:hover { transform: none; }
+}

@@ -10,6 +10,7 @@ export interface ApiProduct {
   price: number;
   category: string;
   image: string;
+  imagePublicId?: string;
   createdAt?: string;
   updatedAt?: string;
 }

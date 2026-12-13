@@ -4,6 +4,13 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const cookieParser = require("cookie-parser");
+const helmet = require("helmet");
+
+const {
+  apiLimiter,
+  loginLimiter,
+  uploadLimiter
+} = require("./middleware/rateLimitMiddleware");
 
 const connectDB = require("./config/db");
 
@@ -15,6 +22,9 @@ const app = express();
 
 const FRONTEND_URL =
   process.env.FRONTEND_URL || "http://localhost:5173";
+
+const isProduction =
+  process.env.NODE_ENV === "production";
 
 // Check required environment variables
 const requiredEnv = [
@@ -33,11 +43,26 @@ for (const key of requiredEnv) {
 // Security settings
 app.disable("x-powered-by");
 
+// HTTP Security Headers
+app.use(helmet({
+  strictTransportSecurity: isProduction
+    ? {
+        maxAge: 31536000,
+        includeSubDomains: false
+      }
+    : false
+}));
+
 // CORS
 app.use(cors({
   origin: FRONTEND_URL,
   credentials: true
 }));
+
+// Rate limiting
+app.use("/api", apiLimiter);
+app.use("/api/auth/google", loginLimiter);
+app.use("/api/upload", uploadLimiter);
 
 // CSRF protection
 app.use("/api", (req, res, next) => {
@@ -59,7 +84,7 @@ app.use("/api", (req, res, next) => {
 });
 
 // Middleware
-app.use(express.json());
+app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
 
 // API Routes
