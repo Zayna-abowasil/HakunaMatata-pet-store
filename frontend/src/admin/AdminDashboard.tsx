@@ -57,6 +57,25 @@ function AdminDashboard() {
     productList.map((product) => product.category)
   ).size;
 
+  function handleAuthError(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false;
+  }
+
+  if (
+    error.message === "Session expired. Please sign in again." ||
+    error.message === "Access denied."
+  ) {
+    alert("انتهت الجلسة أو تم رفض الصلاحية. يرجى تسجيل الدخول من جديد.");
+
+    window.location.reload();
+
+    return true;
+  }
+
+  return false;
+}
+
   // Image Upload
   function handleImageUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -159,11 +178,14 @@ function AdminDashboard() {
       await deleteProduct(id);
       setProductList((prev) => prev.filter((item) => item._id !== id));
     } catch (error) {
-      console.error(error);
-      alert("حدث خطأ أثناء حذف المنتج");
-    } finally {
-      setDeleting(false);
-    }
+  if (handleAuthError(error)) return;
+
+  console.error(error);
+  alert("حدث خطأ أثناء حذف المنتج");
+}finally{
+  setDeleting(false)
+}
+  
   }
 
   // Save Product
@@ -191,10 +213,19 @@ function AdminDashboard() {
       if (selectedImage) {
         const formData = new FormData();
         formData.append("image", selectedImage);
-        const response = await fetch(UPLOAD_URL, {
-          method: "POST",
-          body: formData,
-        });
+       const response = await fetch(UPLOAD_URL, {
+  method: "POST",
+  credentials: "include",
+  body: formData,
+});
+
+if (response.status === 401) {
+  throw new Error("Session expired. Please sign in again.");
+}
+
+if (response.status === 403) {
+  throw new Error("Access denied.");
+}
         if (!response.ok) throw new Error("Image upload failed");
         const result = await response.json();
         if (typeof result.imageUrl !== "string" || !result.imageUrl.startsWith("https://")) {
@@ -223,12 +254,14 @@ function AdminDashboard() {
         setProductList((prev) => [...prev, created]);
       }
       closeForm();
-    } catch (error) {
-      console.error(error);
-      alert("حدث خطأ أثناء حفظ المنتج. تأكدي من تشغيل السيرفر وحجم الصورة.");
-    } finally {
-      setSaving(false);
-    }
+  } catch (error) {
+  if (handleAuthError(error)) return;
+
+  console.error(error);
+  alert("حدث خطأ أثناء حفظ المنتج. تأكدي من تشغيل السيرفر وحجم الصورة.");
+} finally{
+  setSaving(false)
+}
   }
 
   return (

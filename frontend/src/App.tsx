@@ -8,7 +8,7 @@ import "./App.css";
 import Footer from "./components/footer";
 import Contact from "./pages/contact";
 import Products from "./pages/products";
-import AdminDashboard from "./admin/AdminDashboard";
+import AdminGuard from "./admin/AdminGuard";
 
 function App() {
   const [language, setLanguage] = useState<"ar" | "he">("ar");
@@ -87,8 +87,7 @@ function App() {
           path="/products"
           element={<Products language={language} />}
             />
-        <Route path="/admin" element={<AdminDashboard />} />
-      </Routes>
+<Route path="/admin" element={<AdminGuard />} />      </Routes>
 
       <Footer language={language} />
     </div>

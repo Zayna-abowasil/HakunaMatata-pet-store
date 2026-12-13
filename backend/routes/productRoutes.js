@@ -1,8 +1,10 @@
+
 const express = require("express");
 const router = express.Router();
 const Product = require("../models/Product");
+const requireAdmin = require("../middleware/authMiddleware");
 
-// GET - Get all products
+// GET - Get all products (Public)
 router.get("/", async (req, res) => {
   try {
     const products = await Product.find();
@@ -18,8 +20,8 @@ router.get("/", async (req, res) => {
   }
 });
 
-// POST - Add new product
-router.post("/", async (req, res) => {
+// POST - Add new product (Admin only)
+router.post("/", requireAdmin, async (req, res) => {
   try {
     const {
       nameAr,
@@ -50,8 +52,8 @@ router.post("/", async (req, res) => {
   }
 });
 
-// PUT - Update product
-router.put("/:id", async (req, res) => {
+// PUT - Update product (Admin only)
+router.put("/:id", requireAdmin, async (req, res) => {
   try {
     const {
       nameAr,
@@ -96,8 +98,8 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// DELETE - Delete product
-router.delete("/:id", async (req, res) => {
+// DELETE - Delete product (Admin only)
+router.delete("/:id", requireAdmin, async (req, res) => {
   try {
     const deletedProduct = await Product.findByIdAndDelete(
       req.params.id

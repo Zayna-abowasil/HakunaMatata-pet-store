@@ -19,7 +19,18 @@ export type ProductInput = Omit<
   "_id" | "createdAt" | "updatedAt"
 >;
 
-// GET - Get all products
+// Handle authentication errors
+function checkAuthError(response: Response): void {
+  if (response.status === 401) {
+    throw new Error("Session expired. Please sign in again.");
+  }
+
+  if (response.status === 403) {
+    throw new Error("Access denied.");
+  }
+}
+
+// GET - Get all products (Public)
 export async function getProducts(): Promise<ApiProduct[]> {
   const response = await fetch(API_URL);
 
@@ -30,17 +41,20 @@ export async function getProducts(): Promise<ApiProduct[]> {
   return response.json();
 }
 
-// POST - Add product
+// POST - Add product (Admin only)
 export async function addProduct(
   product: ProductInput
 ): Promise<ApiProduct> {
   const response = await fetch(API_URL, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(product),
   });
+
+  checkAuthError(response);
 
   if (!response.ok) {
     throw new Error("Failed to add product");
@@ -49,18 +63,21 @@ export async function addProduct(
   return response.json();
 }
 
-// PUT - Update product
+// PUT - Update product (Admin only)
 export async function updateProduct(
   id: string,
   product: ProductInput
 ): Promise<ApiProduct> {
   const response = await fetch(`${API_URL}/${id}`, {
     method: "PUT",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(product),
   });
+
+  checkAuthError(response);
 
   if (!response.ok) {
     throw new Error("Failed to update product");
@@ -69,13 +86,16 @@ export async function updateProduct(
   return response.json();
 }
 
-// DELETE - Delete product
+// DELETE - Delete product (Admin only)
 export async function deleteProduct(
   id: string
 ): Promise<void> {
   const response = await fetch(`${API_URL}/${id}`, {
     method: "DELETE",
+    credentials: "include",
   });
+
+  checkAuthError(response);
 
   if (!response.ok) {
     throw new Error("Failed to delete product");
